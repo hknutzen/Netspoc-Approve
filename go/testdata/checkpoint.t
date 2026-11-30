@@ -877,11 +877,38 @@ ERROR>>> Missing policy package for target "fw1"
 =SUBST=/81/80/
 =OUTPUT=
 set-network
-{"uid":"my-net","subnet4":"10.1.2.0","mask-length4":25}
+{"mask-length4":25,"uid":"my-net"}
 set-host
-{"uid":"my-host","ipv4-address":"10.1.9.8"}
+{"ipv4-address":"10.1.9.8","uid":"my-host"}
 set-service-tcp
-{"uid":"my-srv","port":"80"}
+{"port":"80","uid":"my-srv"}
+=END=
+
+############################################################
+=TITLE=Remove comment of object
+=DEVICE=
+{
+  "Hosts": [
+    {
+      "uid": "id-1",
+      "name": "host_10.1.1.8",
+      "ipv4-address": "10.1.1.8",
+      "comments": "abc"
+    }
+  ]
+}
+=NETSPOC=
+{
+  "Hosts": [
+    {
+      "name": "host_10.1.1.8",
+      "ipv4-address": "10.1.1.8"
+    }
+  ]
+}
+=OUTPUT=
+set-host
+{"comments":"","uid":"id-1"}
 =END=
 
 ############################################################
@@ -999,7 +1026,7 @@ add-access-rule
 }
 =OUTPUT=
 set-service-icmp
-{"uid":"id-2-0","icmp-type":2}
+{"icmp-code":null,"uid":"id-2-0"}
 add-service-icmp
 {"name":"icmp-3-0","icmp-type":3,"icmp-code":0}
 add-service-icmp

@@ -780,7 +780,7 @@ POST /web_api/show-networks
 =OUTPUT=
 --router.change
 /web_api/set-network
-{"uid":"my-net","subnet4":"10.1.2.0","mask-length4":24}
+{"mask-length4":24,"uid":"my-net"}
 {}
 
 /web_api/publish

@@ -181,11 +181,11 @@ ERROR>>> While reading file router.raw: Must use "install-on": ["Policy Targets"
 =OUTPUT=
 add-access-rule
 {"name":"Raw top","layer":"network",
- "action":"Accept","source":[],"destination":[],"service":["https"],
+ "action":"Accept","service":["https"],
  "install-on":["Policy Targets"],"position":{"above":"id-1"}}
 add-access-rule
 {"name":"Raw bot","layer":"network",
- "action":"Accept","source":[],"destination":[],"service":["smtp"],
+ "action":"Accept","service":["smtp"],
  "install-on":["Policy Targets"],"position":{"above":"id-2"}}
 =END=
 
@@ -239,10 +239,10 @@ add-service-tcp
 {"name":"Raw s2","ignore-warnings":true,"port":"8082"}
 add-access-rule
 {"name":"Raw 2","layer":"network",
- "action":"Accept","source":["Raw g2"],"destination":[],"service":["Raw s2"],
+ "action":"Accept","source":["Raw g2"],"service":["Raw s2"],
  "enabled":false,"install-on":["Policy Targets"],"position":{"above":"id"}}
 add-access-rule
 {"name":"rule_1","layer":"network",
- "action":"Accept","source":["g1"],"destination":[],"service":["tcp_8080"],
+ "action":"Accept","source":["g1"],"service":["tcp_8080"],
  "install-on":["Policy Targets"],"position":{"above":"id"}}
 =END=

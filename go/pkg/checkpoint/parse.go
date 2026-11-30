@@ -26,26 +26,26 @@ type chkpConfig struct {
 type chkpPolicy struct {
 	Name    string
 	Layer   string
-	Comment string `json:",omitzero"`
+	Comment string
 }
 
 type chkpRule struct {
 	Name              string       `json:"name"`
-	UID               string       `json:"uid,omitzero"`
-	Layer             string       `json:"layer,omitzero"`
-	Comments          string       `json:"comments,omitzero"`
+	UID               string       `json:"uid"`
+	Layer             string       `json:"layer"`
+	Comments          string       `json:"comments"`
 	Action            chkpName     `json:"action"`
 	Source            []chkpName   `json:"source"`
 	Destination       []chkpName   `json:"destination"`
 	Service           []chkpName   `json:"service"`
-	Disabled          invertedBool `json:"enabled,omitzero"`
-	SourceNegate      bool         `json:"source-negate,omitzero"`
-	DestinationNegate bool         `json:"destination-negate,omitzero"`
-	ServiceNegate     bool         `json:"service-negate,omitzero"`
-	Track             *chkpTrack   `json:"track,omitzero"`
+	Disabled          invertedBool `json:"enabled"`
+	SourceNegate      bool         `json:"source-negate"`
+	DestinationNegate bool         `json:"destination-negate"`
+	ServiceNegate     bool         `json:"service-negate"`
+	Track             *chkpTrack   `json:"track"`
 	InstallOn         []chkpName   `json:"install-on"`
-	Position          any          `json:"position,omitzero"`
-	Append            bool         `json:"append,omitzero"` // From raw file.
+	Position          any          `json:"position"`
+	Append            bool         `json:"append"` // From raw file.
 	needed            bool
 }
 
@@ -86,12 +86,12 @@ func (b *invertedBool) MarshalJSON() ([]byte, error) {
 }
 
 type chkpTrack struct {
-	Accounting            bool     `json:"accounting,omitzero"`
-	Alert                 string   `json:"alert,omitzero"`
-	EnableFirewallSession bool     `json:"enable-firewall-session,omitzero"`
-	PerConnection         bool     `json:"per-connection,omitzero"`
-	PerSession            bool     `json:"per-session,omitzero"`
-	Type                  chkpName `json:"type,omitzero"`
+	Accounting            bool     `json:"accounting"`
+	Alert                 string   `json:"alert"`
+	EnableFirewallSession bool     `json:"enable-firewall-session"`
+	PerConnection         bool     `json:"per-connection"`
+	PerSession            bool     `json:"per-session"`
+	Type                  chkpName `json:"type"`
 }
 
 type object interface {
@@ -112,11 +112,11 @@ type object interface {
 }
 
 type chkpObject struct {
-	Name           string `json:"name,omitzero"`
-	UID            string `json:"uid,omitzero"`
-	Comments       string `json:"comments,omitzero"`
-	IgnoreWarnings bool   `json:"ignore-warnings,omitzero"`
-	ReadOnly       bool   `json:"read-only,omitzero"`
+	Name           string `json:"name"`
+	UID            string `json:"uid"`
+	Comments       string `json:"comments"`
+	IgnoreWarnings bool   `json:"ignore-warnings"`
+	ReadOnly       bool   `json:"read-only"`
 	needed         bool
 	deletable      bool
 	changed        bool
@@ -147,16 +147,16 @@ func (o *chkpSvOther) getAPIObject() string { return "service-other" }
 
 type chkpNetwork struct {
 	chkpObject
-	Subnet4     string `json:"subnet4,omitzero"`
-	Subnet6     string `json:"subnet6,omitzero"`
-	MaskLength4 int    `json:"mask-length4,omitzero"`
-	MaskLength6 int    `json:"mask-length6,omitzero"`
+	Subnet4     string `json:"subnet4"`
+	Subnet6     string `json:"subnet6"`
+	MaskLength4 int    `json:"mask-length4"`
+	MaskLength6 int    `json:"mask-length6"`
 }
 
 type chkpHost struct {
 	chkpObject
-	IPv4Address string `json:"ipv4-address,omitzero"`
-	IPv6Address string `json:"ipv6-address,omitzero"`
+	IPv4Address string `json:"ipv4-address"`
+	IPv6Address string `json:"ipv6-address"`
 }
 
 type chkpGroup struct {
@@ -167,33 +167,33 @@ type chkpGroup struct {
 type chkpTCP struct {
 	chkpObject
 	Port       string `json:"port"`
-	SourcePort string `json:"source-port,omitzero"`
-	Protocol   string `json:"protocol,omitzero"`
+	SourcePort string `json:"source-port"`
+	Protocol   string `json:"protocol"`
 }
 
 type chkpUDP struct {
 	chkpObject
 	Port       string `json:"port"`
-	SourcePort string `json:"source-port,omitzero"`
-	Protocol   string `json:"protocol,omitzero"`
+	SourcePort string `json:"source-port"`
+	Protocol   string `json:"protocol"`
 }
 
 type chkpICMP struct {
 	chkpObject
 	IcmpType *int `json:"icmp-type"`
-	IcmpCode *int `json:"icmp-code,omitzero"`
+	IcmpCode *int `json:"icmp-code"`
 }
 
 type chkpICMP6 struct {
 	chkpObject
 	IcmpType *int `json:"icmp-type"`
-	IcmpCode *int `json:"icmp-code,omitzero"`
+	IcmpCode *int `json:"icmp-code"`
 }
 
 type chkpSvOther struct {
 	chkpObject
 	IpProtocol int    `json:"ip-protocol"`
-	Match      string `json:"match,omitzero"`
+	Match      string `json:"match"`
 }
 
 type chkpRoute struct {

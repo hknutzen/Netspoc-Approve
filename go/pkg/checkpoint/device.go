@@ -291,7 +291,11 @@ func (s *State) HasChanges() bool {
 func (s *State) ShowChanges() string {
 	var collect strings.Builder
 	for _, chg := range slices.Concat(s.changes, s.routeChanges) {
-		postData, _ := json.Marshal(chg.postData, json.Deterministic(true))
+		postData, _ := json.Marshal(
+			chg.postData,
+			json.Deterministic(true),
+			json.OmitZeroStructFields(true),
+		)
 		fmt.Fprintln(&collect, chg.endpoint)
 		fmt.Fprintln(&collect, string(postData))
 	}
@@ -302,7 +306,11 @@ func (s *State) ApplyCommands(logFh *os.File) error {
 	simulated := os.Getenv("SIMULATE_ROUTER") != ""
 	sendCmd := func(endpoint string, args any) ([]byte, error) {
 		url := "/web_api/" + endpoint
-		postData, _ := json.Marshal(args, json.Deterministic(true))
+		postData, _ := json.Marshal(
+			args,
+			json.Deterministic(true),
+			json.OmitZeroStructFields(true),
+		)
 		resp, err := s.sendRequest(url, postData, logFh)
 		errlog.DoLog(logFh, string(resp))
 		return resp, err

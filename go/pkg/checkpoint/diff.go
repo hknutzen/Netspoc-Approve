@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/google/go-cmp/cmp"
 	"github.com/pkg/diff/myers"
 )
 
@@ -122,11 +121,24 @@ func diffConfig(a, b *chkpConfig) ([]change, []string) {
 				bObj.setUID(uid)
 				aObj.clearName()
 				bObj.clearName()
-				ja, _ := json.Marshal(aObj)
-				jb, _ := json.Marshal(bObj)
-				if d := cmp.Diff(ja, jb); d != "" {
+				asMap := func(obj any) jsonMap {
+					j, _ := json.Marshal(obj)
+					m := make(jsonMap)
+					json.Unmarshal(j, &m)
+					return m
+				}
+				aMap := asMap(aObj)
+				bMap := asMap(bObj)
+				chg := make(jsonMap)
+				for k, va := range aMap {
+					if vb := bMap[k]; va != vb {
+						chg[k] = vb
+					}
+				}
+				if len(chg) != 0 {
 					// Modify existing object on device.
-					addChange("set-"+bObj.getAPIObject(), bObj)
+					chg["uid"] = uid
+					addChange("set-"+bObj.getAPIObject(), chg)
 					aObj.setChanged()
 				}
 			}
