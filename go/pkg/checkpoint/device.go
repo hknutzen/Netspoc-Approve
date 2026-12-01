@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -242,6 +241,20 @@ func (s *State) LoadDevice(
 	return nil
 }
 
+type requestError struct {
+	path   string
+	status int
+	body   []byte
+}
+
+func (s requestError) Error() string {
+	msg := fmt.Sprintf("status code: %d, uri: %s", s.status, s.path)
+	if len(s.body) != 0 {
+		msg += "\n" + string(s.body)
+	}
+	return msg
+}
+
 func (s *State) sendRequest(path string, body []byte, logFh *os.File,
 ) ([]byte, error) {
 	errlog.DoLog(logFh, path)
@@ -259,12 +272,13 @@ func (s *State) sendRequest(path string, body []byte, logFh *os.File,
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		errlog.DoLog(logFh, strconv.Itoa(resp.StatusCode))
-		msg := fmt.Sprintf("status code: %d, uri: %s", resp.StatusCode, path)
-		if body, _ := io.ReadAll(resp.Body); len(body) != 0 {
-			msg += "\n" + string(body)
+		body, _ := io.ReadAll(resp.Body)
+		if len(body) != 0 {
 			errlog.DoLog(logFh, string(body))
 		}
-		return nil, errors.New(msg)
+		return nil, &requestError{
+			path: path, status: resp.StatusCode, body: body,
+		}
 	}
 	return io.ReadAll(resp.Body)
 }
@@ -312,7 +326,27 @@ func (s *State) ApplyCommands(logFh *os.File) error {
 			json.OmitZeroStructFields(true),
 		)
 		resp, err := s.sendRequest(url, postData, logFh)
-		errlog.DoLog(logFh, string(resp))
+		if err != nil {
+			// If some network, host or service is about to be deleted,
+			// this may fail, because the object may still be referenced by
+			// some manually added rule or group.
+			// Ignore this error condition, if status code is 400, 403 or 409.
+			if se, ok := err.(*requestError); ok {
+				switch se.status {
+				case 400, 403, 409:
+					if what, ok := strings.CutPrefix(endpoint, "delete-"); ok {
+						before, _, _ := strings.Cut(what, "-")
+						switch before {
+						case "host", "network", "service":
+							err = nil
+							resp = se.body
+						}
+					}
+				}
+			}
+		} else {
+			errlog.DoLog(logFh, string(resp))
+		}
 		return resp, err
 	}
 	waitTask := func(id string) error {

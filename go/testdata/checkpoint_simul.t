@@ -491,7 +491,6 @@ ERROR>>> Post "TESTSERVER/web_api/delete-access-rule": EOF
 /web_api/delete-access-rule
 {"layer":"network","uid":"id1"}
 Post "TESTSERVER/web_api/delete-access-rule": EOF
-
 =END=
 
 ############################################################
@@ -514,7 +513,6 @@ ERROR>>> Post "TESTSERVER/web_api/publish": EOF
 /web_api/publish
 {}
 Post "TESTSERVER/web_api/publish": EOF
-
 =END=
 
 ############################################################
@@ -564,7 +562,6 @@ ERROR>>> Post "TESTSERVER/web_api/show-task": EOF
 /web_api/show-task
 {"task-id":""}
 Post "TESTSERVER/web_api/show-task": EOF
-
 =END=
 
 ############################################################
@@ -662,7 +659,6 @@ ERROR>>> Post "TESTSERVER/web_api/install-policy": EOF
 /web_api/install-policy
 {"policy-package":"pkg1","targets":["fw1"]}
 Post "TESTSERVER/web_api/install-policy": EOF
-
 =END=
 
 ############################################################
@@ -812,6 +808,131 @@ POST /web_api/show-networks
 =END=
 
 ############################################################
+=TITLE=To be deleted object is still referenced by manually added rule
+=SCENARIO=
+POST /web_api/
+{}
+POST /web_api/login
+{
+  "sid": "secret"
+}
+POST /web_api/show-task
+{
+  "Tasks": [ {
+    "status" : "succeeded",
+    "task-name" : ""
+  } ]
+}
+POST /web_api/show-packages
+{
+  "packages": [ {
+    "name": "pkg1",
+    "access": true,
+    "comment": "Managed by NetSPoC",
+    "access-layers": ["network"],
+    "installation-targets": ["fw1"]
+  },
+  {
+    "name": "pkg2",
+    "access": true,
+    "comment": "unmanaged",
+    "access-layers": ["network2"],
+    "installation-targets": ["fw2"]
+  }]
+}
+POST /web_api/show-access-rulebase
+{
+  "from" : 1,
+  "to" : 1,
+  "total" : 1,
+  "rulebase" : [ {
+      "name": "http",
+      "uid": "id-http",
+      "action": "Accept",
+      "source": ["my-net"],
+      "destination": ["Any"],
+      "service": ["http"],
+      "install-on": ["Policy Targets"]
+  }]
+}
+POST /web_api/show-networks
+{
+  "from" : 1,
+  "to" : 1,
+  "total" : 1,
+  "objects" : [ {
+   "name": "my-net",
+   "uid": "my-net",
+   "subnet4": "10.1.2.0",
+   "mask-length4": 25
+  } ]
+}
+POST /web_api/delete-network
+409
+{
+  "code" : "generic_err_object_deletion",
+  "message" : "Object my-net could not be deleted because it is referenced by other objects, run where-used command for details"
+}
+=NETSPOC=
+{
+  "TargetRules": {
+    "fw1": [{
+      "name": "http",
+      "action": "Accept",
+      "source": ["Any"],
+      "destination": ["Any"],
+      "service": ["http"],
+      "install-on": ["Policy Targets"]
+    }]
+  }
+}
+=OUTPUT=
+--router.change
+/web_api/set-access-rule
+{"layer":"network","source":{"add":["Any"]},"uid":"id-http"}
+{}
+
+/web_api/set-access-rule
+{"layer":"network","source":{"remove":["my-net"]},"uid":"id-http"}
+{}
+
+/web_api/delete-network
+{"uid":"my-net"}
+409
+{
+  "code" : "generic_err_object_deletion",
+  "message" : "Object my-net could not be deleted because it is referenced by other objects, run where-used command for details"
+}
+
+/web_api/publish
+{}
+{}
+
+/web_api/show-task
+{"task-id":""}
+{
+  "Tasks": [ {
+    "status" : "succeeded",
+    "task-name" : ""
+  } ]
+}
+
+/web_api/install-policy
+{"policy-package":"pkg1","targets":["fw1"]}
+{}
+
+/web_api/show-task
+{"task-id":""}
+{
+  "Tasks": [ {
+    "status" : "succeeded",
+    "task-name" : ""
+  } ]
+}
+
+=END=
+
+############################################################
 =TITLE=Collecting gateway IP fails
 =SCENARIO=
 [[standard]]
@@ -929,7 +1050,6 @@ ERROR>>> Post "TESTSERVER/web_api/gaia-api/v1.8/set-static-route": EOF
 /web_api/gaia-api/v1.8/set-static-route
 {"address":"10.11.0.0","mask-length":17,"next-hop":[{"gateway":"10.11.1.12"}],"target":"10.1.1.1","type":"gateway"}
 Post "TESTSERVER/web_api/gaia-api/v1.8/set-static-route": EOF
-
 =END=
 
 ############################################################
