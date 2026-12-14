@@ -9,7 +9,7 @@ import (
 	"github.com/hknutzen/Netspoc-Approve/go/pkg/errlog"
 )
 
-func (s *State) parseConfig(data []byte, fName string) *config {
+func (s *State) parseConfig(data []byte) *config {
 	var rLines, tLines []string
 	for line := range strings.SplitSeq(string(data), "\n") {
 		line = strings.TrimSpace(line)

@@ -54,7 +54,7 @@ func (s *State) LoadDevice(
 		return err
 	}
 	hostName := codefiles.GetHostname(spocFile)
-	s.loginEnable(pass, cfg)
+	s.loginEnable(pass)
 	s.logVersion()
 	s.checkDeviceName(hostName)
 	s.checkBanner(cfg)
@@ -69,7 +69,7 @@ func (s *State) LoadDevice(
 	return err
 }
 
-func (s *State) loginEnable(pass string, cfg *program.Config) {
+func (s *State) loginEnable(pass string) {
 	conn := s.conn
 	stdPrompt := `\r\n\S*\s?[%>$#]\s?(?:\x27\S*)?`
 	passPrompt := stdPrompt + `|(?i)password:`

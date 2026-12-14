@@ -7,7 +7,7 @@ import (
 )
 
 func (s *State) LoadNetspoc(data []byte, fName string) error {
-	cfg := s.parseConfig(data, fName)
+	cfg := s.parseConfig(data)
 	if s.spocCfg == nil {
 		s.spocCfg = cfg
 	} else {
