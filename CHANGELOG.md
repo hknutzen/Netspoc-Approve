@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- CLI output from Cisco devices is written to log file immediately now.
+  Previously it was written only after the next prompt was seen.
+
+### Fixed
+
+- Checkpoint:
+  - Fixed changing object on device.
+    Only send changed values.
+    Also send values that are zero value.
+  - When deleting  host, network or service,
+    ignore error, if object is still in use on device.
+
 ## [2026-11-06-1036]
 
 ### Fixed
