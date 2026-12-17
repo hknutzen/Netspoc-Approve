@@ -8,7 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- CLI output from Cisco devices is written to log file immediately now.
+- For easier debugging, CLI output from Cisco devices is written
+  to log file immediately now.
   Previously it was written only after the next prompt was seen.
 
 ### Fixed
