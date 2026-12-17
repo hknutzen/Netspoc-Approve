@@ -3,6 +3,7 @@ package ciscosim
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -149,12 +150,14 @@ type fakeExpecter struct {
 	inputSegments   []string // Current segments split by <!>
 	inputIdx        int      // Current position in input segments
 	needsPrompt     bool     // True if we need to add prompt after input segments complete
+	logger          io.WriteCloser
 }
 
 // newFakeExpecter creates a fake expecter backed by the simulator.
 func newFakeExpecter(
 	device, scenario string,
 	timeout time.Duration,
+	logger io.WriteCloser,
 ) (*fakeExpecter, func(), error) {
 	sim, err := SimulatorFromScenario(device, scenario)
 	if err != nil {
@@ -164,6 +167,7 @@ func newFakeExpecter(
 	f := &fakeExpecter{
 		sim:     sim,
 		timeout: timeout,
+		logger:  logger,
 	}
 
 	// Process preamble immediately
@@ -210,17 +214,19 @@ func (f *fakeExpecter) Expect(
 		end := f.lastReadIdx + loc[1]
 		out := data[f.lastReadIdx:end]
 		f.lastReadIdx = end
+		f.logger.Write([]byte(out))
 		return out, nil, nil
 	}
 
+	remaining := data[f.lastReadIdx:]
+	f.logger.Write([]byte(remaining))
 	// If we're done (EOF or closed), return "Process not running" error
 	if f.done {
-		remaining := data[f.lastReadIdx:]
 		return remaining, nil, fmt.Errorf("expect: Process not running")
 	}
 
-	// In a synchronous fake expecter, if pattern doesn't match, timeout immediately
-	remaining := data[f.lastReadIdx:]
+	// In a synchronous fake expecter, if pattern doesn't match,
+	// timeout immediately
 	return remaining, nil, fmt.Errorf(
 		"expect: timer expired after %v seconds", timeout.Seconds(),
 	)
@@ -318,12 +324,13 @@ func (f *fakeExpecter) Close() error {
 func SpawnScenarioFake(
 	device, scenario string,
 	timeoutSec int,
+	logger io.WriteCloser,
 ) (*fakeExpecter, func(), error) {
 	data, err := os.ReadFile(scenario)
 	if err != nil {
 		return nil, nil, err
 	}
 	return newFakeExpecter(
-		device, string(data), time.Duration(timeoutSec)*time.Second,
+		device, string(data), time.Duration(timeoutSec)*time.Second, logger,
 	)
 }

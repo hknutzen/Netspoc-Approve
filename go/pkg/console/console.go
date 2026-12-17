@@ -1,6 +1,8 @@
 package console
 
 import (
+	"bytes"
+	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -22,12 +24,38 @@ type expecter interface {
 	Close() error
 }
 
+// Send output of goexpect to different log files.
+type switchWriter struct {
+	writer io.WriteCloser
+}
+
+// Log to active file after removing "\r" characters.
+func (t *switchWriter) Write(p []byte) (int, error) {
+	ln := len(p)
+	if t.writer == nil {
+		return ln, nil
+	}
+	p = bytes.ReplaceAll(p, []byte("\r\n"), []byte("\n"))
+	n, err := t.writer.Write(p)
+	if err == nil && n != len(p) {
+		err = io.ErrShortWrite
+	}
+	return ln, err
+}
+func (t *switchWriter) Close() error {
+	if t.writer == nil {
+		return nil
+	}
+	defer func() { t.writer = nil }()
+	return t.writer.Close()
+}
+
 type Conn struct {
 	con          expecter
 	promptRE     *regexp.Regexp
 	Timeout      time.Duration
 	ShortTimeout time.Duration
-	log          *os.File
+	log          *switchWriter
 }
 
 func GetSSHConn(spocFile, user string, cfg *program.Config, logLogin *os.File) (
@@ -45,13 +73,18 @@ func GetSSHConn(spocFile, user string, cfg *program.Config, logLogin *os.File) (
 	short := time.Duration(cfg.LoginTimeout) * time.Second
 
 	var con expecter
+	logger := &switchWriter{writer: logLogin}
 
 	// Always treat SIMULATE_ROUTER as a scenario file path when set.
 	if simul := os.Getenv("SIMULATE_ROUTER"); simul != "" {
 		device := codefiles.GetHostname(spocFile)
-		con, _, err = ciscosim.SpawnScenarioFake(device, simul, int(short.Seconds()))
+		con, _, err = ciscosim.SpawnScenarioFake(
+			device, simul, int(short.Seconds()), logger)
 	} else {
-		con, _, err = expect.SpawnWithArgs(cmd, short, expect.PartialMatch(true))
+		con, _, err = expect.SpawnWithArgs(cmd, short,
+			expect.PartialMatch(true),
+			expect.Tee(logger),
+		)
 	}
 	if err != nil {
 		return nil, err
@@ -59,7 +92,7 @@ func GetSSHConn(spocFile, user string, cfg *program.Config, logLogin *os.File) (
 
 	return &Conn{
 		con:          con,
-		log:          logLogin,
+		log:          logger,
 		Timeout:      time.Duration(cfg.Timeout) * time.Second,
 		ShortTimeout: short,
 	}, nil
@@ -80,13 +113,7 @@ func isThisServer(ip string, cfg *program.Config) bool {
 }
 
 func (c *Conn) SetLogFH(fh *os.File) {
-	c.log = fh
-}
-
-func (c *Conn) logString(s string) {
-	if fh := c.log; fh != nil {
-		fh.Write([]byte(s))
-	}
+	c.log.writer = fh
 }
 
 func (c *Conn) Close() {
@@ -102,7 +129,6 @@ func (c *Conn) expectLog(prompt *regexp.Regexp, t time.Duration,
 ) (string, error) {
 	out, _, err := c.con.Expect(prompt, t)
 	out = strings.ReplaceAll(out, "\r\n", "\n")
-	c.logString(out)
 	return out, err
 }
 
@@ -132,9 +158,7 @@ func (c *Conn) waitPrompt(re *regexp.Regexp) string {
 
 func (c *Conn) TryPrompt() bool {
 	// timeout == 0 => Just dump the buffer and exit.
-	out, _, err := c.con.Expect(c.promptRE, 0)
-	out = strings.ReplaceAll(out, "\r\n", "\n")
-	c.logString(out)
+	_, _, err := c.con.Expect(c.promptRE, 0)
 	return err == nil
 }
 
